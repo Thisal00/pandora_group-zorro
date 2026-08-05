@@ -49,3 +49,5 @@ class GeneratedResponse:
     answer: str
     citations: list[str]
     refused: bool = False
+    confidence: float = 0.0
+    verified: bool = False

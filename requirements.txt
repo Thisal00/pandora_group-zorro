@@ -7,3 +7,4 @@ chromadb
 rank-bm25
 ollama
 pytest
+python-dotenv
