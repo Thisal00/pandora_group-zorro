@@ -48,10 +48,11 @@ class _LoginScreenState extends State<LoginScreen> {
         await FirebaseAuth.instance.signInAnonymously();
       } catch (fallbackError) {
         if (mounted) {
-          ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(content: Text('Authentication Failed completely. Please check Firebase config.')),
+          // HACKATHON BYPASS: Skip auth entirely so you can present the UI!
+          Navigator.pushReplacement(
+            context,
+            MaterialPageRoute(builder: (context) => const ChatScreen()),
           );
-          setState(() => _isLoading = false);
         }
       }
     }
@@ -179,7 +180,27 @@ class _LoginScreenState extends State<LoginScreen> {
                               ),
                             ),
                             
-                      const SizedBox(height: 20),
+                      const SizedBox(height: 16),
+                      
+                      // HACKATHON QUICK BYPASS BUTTON
+                      TextButton(
+                        onPressed: () {
+                          Navigator.pushReplacement(
+                            context,
+                            MaterialPageRoute(builder: (context) => const ChatScreen()),
+                          );
+                        },
+                        child: Text(
+                          "Bypass Login (Demo Mode)",
+                          style: TextStyle(
+                            color: const Color(0xFF00FFD1).withOpacity(0.7),
+                            decoration: TextDecoration.underline,
+                            decorationColor: const Color(0xFF00FFD1).withOpacity(0.7),
+                          ),
+                        ),
+                      ),
+                      
+                      const SizedBox(height: 10),
                       Text(
                         "Secure Neural Link • RDA Encrypted",
                         style: TextStyle(

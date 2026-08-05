@@ -34,6 +34,7 @@ class EchoesOfPandoraApp extends StatelessWidget {
   Widget build(BuildContext context) {
     return MaterialApp(
       title: 'Echoes of Pandora',
+      debugShowCheckedModeBanner: false,
       theme: ThemeData(
         brightness: Brightness.dark,
         scaffoldBackgroundColor: const Color(0xFF02101F),
@@ -243,6 +244,7 @@ class _ChatScreenState extends State<ChatScreen> with SingleTickerProviderStateM
 
     return RepaintBoundary(
       child: Stack(
+        fit: StackFit.expand,
         children: [
           Image.asset(
             'lib/ASSIST/pandora_bg_1785909996949.png',
@@ -296,7 +298,7 @@ class _ChatScreenState extends State<ChatScreen> with SingleTickerProviderStateM
                       ),
                     );
                   },
-                  child: Icon(Icons.all_inclusive, color: accentColor),
+                  child: Icon(Icons.spa_rounded, color: accentColor),
                 ),
                 const SizedBox(width: 12),
                 const Text(
@@ -393,7 +395,7 @@ class _ChatScreenState extends State<ChatScreen> with SingleTickerProviderStateM
                                     shape: BoxShape.circle,
                                     border: Border.all(color: accentColor.withOpacity(0.5), width: 2),
                                   ),
-                                  child: Icon(Icons.all_inclusive, color: accentColor, size: 30),
+                                  child: Icon(Icons.spa_rounded, color: accentColor, size: 30),
                                 ),
                               ),
                             );
@@ -424,9 +426,10 @@ class _ChatScreenState extends State<ChatScreen> with SingleTickerProviderStateM
           ),
         ),
       ),
-      ),
-    );
-  }
+      ],
+    ),
+  );
+}
 
   Widget _buildAdvancedMetadataBar(Color accentColor) {
     return Align(
@@ -438,21 +441,19 @@ class _ChatScreenState extends State<ChatScreen> with SingleTickerProviderStateM
           child: BackdropFilter(
             filter: ImageFilter.blur(sigmaX: 10, sigmaY: 10),
             child: Container(
-              padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 10),
+              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
               decoration: BoxDecoration(
-                color: Colors.black.withOpacity(0.4),
+                color: Colors.black.withOpacity(0.2),
                 borderRadius: BorderRadius.circular(40),
-                border: Border.all(color: accentColor.withOpacity(0.3)),
-                boxShadow: [
-                  BoxShadow(color: accentColor.withOpacity(0.1), blurRadius: 20),
-                ],
+                border: Border.all(color: accentColor.withOpacity(0.15)),
               ),
-              child: Wrap(
-        alignment: WrapAlignment.spaceBetween,
-        crossAxisAlignment: WrapCrossAlignment.center,
-        spacing: 16.0,
-        runSpacing: 12.0,
-        children: [
+              child: SingleChildScrollView(
+                scrollDirection: Axis.horizontal,
+                child: Wrap(
+                  alignment: WrapAlignment.center,
+                  crossAxisAlignment: WrapCrossAlignment.center,
+                  spacing: 12.0,
+                  children: [
           Wrap(
             crossAxisAlignment: WrapCrossAlignment.center,
             spacing: 16.0,
@@ -503,7 +504,9 @@ class _ChatScreenState extends State<ChatScreen> with SingleTickerProviderStateM
           Row(
             mainAxisSize: MainAxisSize.min,
             children: [
-              const Text("🚨 Emergency Mode", style: TextStyle(color: Colors.white70, fontSize: 13, fontWeight: FontWeight.bold)),
+              const Icon(Icons.warning_amber_rounded, color: Colors.redAccent, size: 16),
+              const SizedBox(width: 8),
+              const Text("Emergency Mode", style: TextStyle(color: Colors.white70, fontSize: 13, fontWeight: FontWeight.bold)),
               Switch(
                 value: _isEmergency,
                 activeColor: Colors.redAccent,
@@ -515,6 +518,7 @@ class _ChatScreenState extends State<ChatScreen> with SingleTickerProviderStateM
           ),
         ],
       ),
+    ),
             ),
           ),
         ),
@@ -557,9 +561,9 @@ class _ChatScreenState extends State<ChatScreen> with SingleTickerProviderStateM
             "Welcome Guardian",
             style: TextStyle(
               color: Colors.white,
-              fontSize: 28,
-              fontWeight: FontWeight.bold,
-              letterSpacing: 2,
+              fontSize: 22,
+              fontWeight: FontWeight.w600,
+              letterSpacing: 1.5,
             ),
           ),
           const SizedBox(height: 12),
@@ -828,8 +832,8 @@ class _ChatScreenState extends State<ChatScreen> with SingleTickerProviderStateM
                 decoration: BoxDecoration(
                   color: const Color(0xFF041C32).withOpacity(0.7),
                   border: Border.all(
-                    color: accentColor.withOpacity(0.3 + (0.5 * glowIntensity)),
-                    width: 1.5,
+                    color: accentColor.withOpacity(0.2 + (0.3 * glowIntensity)),
+                    width: 1.0,
                   ),
                   borderRadius: BorderRadius.circular(30),
                   boxShadow: [
@@ -931,9 +935,8 @@ class _ChatScreenState extends State<ChatScreen> with SingleTickerProviderStateM
                 ],
               ),
             ),
-            ),
           ),
-        ],
+        ),
       ),
     );
   }
