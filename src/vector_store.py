@@ -247,11 +247,6 @@ class ChromaVectorStore:
         self.client.delete_collection(self.collection_name)
         self.collection = self._get_or_create_collection()
 
-import math
-import re
-from collections import Counter
-
-
 class InMemoryVectorStore:
     """
     Legacy in-memory store retained for compatibility with the original

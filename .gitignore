@@ -4,3 +4,4 @@ __pycache__/
 .pytest_cache/
 chroma_db/
 .env
+data/knowledge_base/*.pdf
