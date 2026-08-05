@@ -3,8 +3,10 @@ from __future__ import annotations
 from .models import GeneratedResponse, RetrievalResult
 from .verification import has_grounding
 
-
-REFUSAL = "I do not have enough information in the provided documents to answer that."
+REFUSAL = (
+    "The available Pandora knowledge base does not contain "
+    "sufficient evidence to answer this question."
+)
 
 
 def generate_answer(query: str, evidence: list[RetrievalResult]) -> GeneratedResponse:
