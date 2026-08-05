@@ -8,12 +8,12 @@ void main() async {
   // Initialize Firebase with the provided configuration
   await Firebase.initializeApp(
     options: const FirebaseOptions(
-      apiKey: "AIzaSyBZZfYj58YcZSxOe7-4CWM-1stBP5xYPRU",
+      apiKey: ,
       authDomain: "pandora-builderthon.firebaseapp.com",
       projectId: "pandora-builderthon",
       storageBucket: "pandora-builderthon.firebasestorage.app",
       messagingSenderId: "318905709732",
-      appId: "1:318905709732:web:b3a0f7cb359e6e563a2231",
+      appId: ",
       measurementId: "G-Y8P8N9P985",
     ),
   );
