@@ -164,6 +164,11 @@ class ChromaVectorStore:
             total_added += len(batch)
 
         return total_added
+    
+    def index(self, chunks: Sequence[Chunk]) -> None:
+        """Replace the collection with the supplied chunks."""
+        self.clear()
+        self.add_chunks(chunks)
 
     def search(
         self,

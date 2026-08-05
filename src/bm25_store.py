@@ -1,8 +1,9 @@
 from __future__ import annotations
 
-import math
 import re
-from collections import Counter
+from collections.abc import Sequence
+
+from rank_bm25 import BM25Okapi
 
 from .models import Chunk, RetrievalResult
 
@@ -11,51 +12,88 @@ TOKEN_RE = re.compile(r"[a-zA-Z0-9_]+")
 
 
 def tokenize(text: str) -> list[str]:
-    return [match.group(0).lower() for match in TOKEN_RE.finditer(text)]
+    """Normalize text into lowercase BM25 terms."""
+    return [
+        match.group(0).lower()
+        for match in TOKEN_RE.finditer(text)
+    ]
 
 
 class BM25Store:
-    def __init__(self, k1: float = 1.5, b: float = 0.75) -> None:
+    """In-memory keyword index backed by rank-bm25."""
+
+    def __init__(
+        self,
+        k1: float = 1.5,
+        b: float = 0.75,
+    ) -> None:
         self.k1 = k1
         self.b = b
+
         self._chunks: list[Chunk] = []
-        self._term_counts: list[Counter[str]] = []
-        self._doc_freq: Counter[str] = Counter()
-        self._avgdl = 0.0
+        self._index: BM25Okapi | None = None
 
-    def index(self, chunks: list[Chunk]) -> None:
-        self._chunks = chunks
-        self._term_counts = []
-        self._doc_freq = Counter()
+    def index(self, chunks: Sequence[Chunk]) -> None:
+        self._chunks = list(chunks)
 
-        lengths = []
-        for chunk in chunks:
-            counts = Counter(tokenize(chunk.text))
-            self._term_counts.append(counts)
-            self._doc_freq.update(counts.keys())
-            lengths.append(sum(counts.values()))
-        self._avgdl = sum(lengths) / len(lengths) if lengths else 0.0
-
-    def search(self, query: str, top_k: int = 5) -> list[RetrievalResult]:
         if not self._chunks:
+            self._index = None
+            return
+
+        tokenized_corpus = [
+            tokenize(chunk.text)
+            for chunk in self._chunks
+        ]
+
+        self._index = BM25Okapi(
+            tokenized_corpus,
+            k1=self.k1,
+            b=self.b,
+        )
+
+    def search(
+        self,
+        query: str,
+        top_k: int = 5,
+    ) -> list[RetrievalResult]:
+        if not query.strip():
+            raise ValueError("Query cannot be empty")
+
+        if top_k <= 0:
+            raise ValueError("top_k must be greater than zero")
+
+        if self._index is None:
             return []
 
         query_terms = tokenize(query)
-        scored: list[RetrievalResult] = []
-        total_docs = len(self._chunks)
 
-        for chunk, counts in zip(self._chunks, self._term_counts, strict=True):
-            doc_len = sum(counts.values()) or 1
-            score = 0.0
-            for term in query_terms:
-                freq = counts.get(term, 0)
-                if freq == 0:
-                    continue
-                idf = math.log(1 + (total_docs - self._doc_freq[term] + 0.5) / (self._doc_freq[term] + 0.5))
-                denom = freq + self.k1 * (1 - self.b + self.b * doc_len / (self._avgdl or 1))
-                score += idf * freq * (self.k1 + 1) / denom
-            if score > 0:
-                scored.append(RetrievalResult(chunk=chunk, score=score))
+        if not query_terms:
+            return []
 
-        return sorted(scored, key=lambda result: result.score, reverse=True)[:top_k]
+        scores = self._index.get_scores(query_terms)
 
+        ranked_indices = sorted(
+            range(len(self._chunks)),
+            key=lambda index: float(scores[index]),
+            reverse=True,
+        )
+
+        results: list[RetrievalResult] = []
+
+        for index in ranked_indices:
+            score = float(scores[index])
+
+            if score <= 0:
+                continue
+
+            results.append(
+                RetrievalResult(
+                    chunk=self._chunks[index],
+                    score=score,
+                )
+            )
+
+            if len(results) >= top_k:
+                break
+
+        return results
