@@ -4,15 +4,10 @@ import io
 import re
 from pathlib import Path
 
-import fitz
-import pandas as pd
-from docx import Document as DocxDocument
-
 from src.models import Document, SourceBlock
 
 
 SUPPORTED_EXTENSIONS = {".pdf", ".docx", ".txt", ".csv"}
-SUPPORTED_DOCUMENT_SUFFIXES = {".md", ".txt"}
 
 
 def clean_text(text: str) -> str:
@@ -24,8 +19,10 @@ def clean_text(text: str) -> str:
 
 
 def extract_pdf(file_name: str, content: bytes) -> list[SourceBlock]:
+    import fitz
+    
     blocks: list[SourceBlock] = []
-
+    
     with fitz.open(stream=content, filetype="pdf") as document:
         for page_index, page in enumerate(document):
             text = clean_text(page.get_text("text"))
@@ -46,7 +43,9 @@ def extract_pdf(file_name: str, content: bytes) -> list[SourceBlock]:
 
 
 def extract_docx(file_name: str, content: bytes) -> list[SourceBlock]:
-    document = DocxDocument(io.BytesIO(content))
+    from docx import Document
+    
+    document = Document(io.BytesIO(content))
 
     blocks: list[SourceBlock] = []
     current_section: str | None = None
@@ -125,6 +124,10 @@ def extract_csv(
     content: bytes,
     rows_per_block: int = 25,
 ) -> list[SourceBlock]:
+    import pandas as pd
+
+    if rows_per_block <= 0:
+        raise valueError("rows_per_block must be greater than zero")
     dataframe = pd.read_csv(io.BytesIO(content))
 
     blocks: list[SourceBlock] = []
@@ -175,26 +178,38 @@ def extract_path(file_path: str | Path) -> list[SourceBlock]:
 
     return extract_file(path.name, path.read_bytes())
 
-
 def load_documents(data_dir: str | Path) -> list[Document]:
+    """Load all supported files as legacy Document objects."""
     root = Path(data_dir)
+
     if not root.exists():
         return []
 
     documents: list[Document] = []
-    for path in sorted(root.rglob("*")):
-        if path.is_file() and path.suffix.lower() in SUPPORTED_DOCUMENT_SUFFIXES:
-            text = path.read_text(encoding="utf-8").strip()
-            if text:
-                documents.append(
-                    Document(
-                        id=str(path.relative_to(root)),
-                        text=text,
-                        metadata={"source": str(path)},
-                    )
-                )
-    return documents
 
+    for path in sorted(root.rglob("*")):
+        if not path.is_file():
+            continue
+
+        if path.suffix.lower() not in SUPPORTED_EXTENSIONS:
+            continue
+
+        for index, block in enumerate(extract_path(path)):
+            metadata = {
+                key: str(value)
+                for key, value in block.to_dict().items()
+                if key != "text" and value is not None
+            }
+
+            documents.append(
+                Document(
+                    id=f"{path.name}-{index}",
+                    text=block.text,
+                    metadata=metadata,
+                )
+            )
+
+    return documents
 
 if __name__ == "__main__":
     import argparse

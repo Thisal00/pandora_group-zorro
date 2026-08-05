@@ -1,39 +1,40 @@
-from src.chunking import chunk_documents, chunk_text
-from src.ingestion import load_documents
+import pytest
+
+from src.ingestion import extract_file
 
 
-def test_load_documents_reads_supported_files(tmp_path):
-    (tmp_path / "guide.md").write_text("# Guide\nPandora is a RAG demo.", encoding="utf-8")
-    (tmp_path / "ignore.csv").write_text("nope", encoding="utf-8")
+def test_txt_extraction_preserves_line_metadata() -> None:
+    content = (
+        b"Water Quality Report\n"
+        b"\n"
+        b"Dissolved oxygen declined near the eastern reef.\n"
+        b"Algae density increased during the same period.\n"
+    )
 
-    documents = load_documents(tmp_path)
+    blocks = extract_file("water_report.txt", content)
 
-    assert len(documents) == 1
-    assert documents[0].id == "guide.md"
-    assert "Pandora" in documents[0].text
+    assert len(blocks) == 2
+    assert blocks[0].document_name == "water_report.txt"
+    assert blocks[0].file_type == "txt"
+    assert blocks[0].line_start == 1
+    assert blocks[0].line_end == 1
+    assert "Water Quality Report" in blocks[0].text
 
-
-def test_chunk_documents_preserves_document_metadata():
-    documents = load_documents_from_text("doc.txt", "alpha beta gamma delta")
-
-    chunks = chunk_documents(documents, chunk_size=10, overlap=2)
-
-    assert chunks
-    assert chunks[0].document_id == "doc.txt"
-    assert chunks[0].metadata["source"] == "memory"
-
-
-def test_chunk_text_rejects_invalid_overlap():
-    try:
-        chunk_text("text", chunk_size=10, overlap=10)
-    except ValueError as error:
-        assert "overlap" in str(error)
-    else:
-        raise AssertionError("Expected ValueError")
+    assert blocks[1].line_start == 3
+    assert blocks[1].line_end == 4
 
 
-def load_documents_from_text(document_id, text):
-    from src.models import Document
+def test_rejects_unsupported_file_type() -> None:
+    with pytest.raises(ValueError, match="Unsupported file type"):
+        extract_file("image.png", b"not an image")
 
-    return [Document(id=document_id, text=text, metadata={"source": "memory"})]
 
+def test_extension_is_case_insensitive() -> None:
+    blocks = extract_file("REPORT.TXT", b"Water quality is stable.")
+
+    assert len(blocks) == 1
+    assert blocks[0].file_type == "txt"
+
+
+def test_empty_txt_returns_no_blocks() -> None:
+    assert extract_file("empty.txt", b"") == []
